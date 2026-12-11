@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html>
 <head>
+    <meta name="viewport" content="width=980">
     <style>
 	
 		@font-face {
@@ -103,6 +104,33 @@
 			border-color: #B8D2F3 !important;
 		}
 
+		#barcode-list {
+			list-style: none;
+			padding: 0;
+		}
+		#barcode-list li {
+			display: flex;
+			align-items: center;
+			gap: 10px;
+			margin-top: 10px;
+			padding: 10px;
+			background-color: #FFFFFF;
+			border: 2px solid #4C12A1;
+			border-radius: 10px;
+			color: #4C12A1;
+			font-size: 30px;
+		}
+		#barcode-list span {
+			flex: 1;
+			text-align: left;
+			word-break: break-all;
+		}
+		#barcode-list button {
+			width: 130px;
+			height: 70px;
+			font-size: 24px;
+		}
+
     </style>
 
     <title>Barcode Display</title>
@@ -122,6 +150,9 @@
 		<button id="toggle-button">Start Scanning</button>
 		<button class="button" onclick="copyToClipboard()">Copy</button>
 
+		<ul id="barcode-list"></ul>
+		<button class="button" id="clear-button">Clear All</button>
+
 	</div>
 	
     <script>
@@ -136,8 +167,8 @@ let isScanning = false;
 let html5QrCode;
 
 
-		function copyToClipboard(){
-		const inputValue = document.getElementById('display-box').value.trim().toUpperCase()+ '\n';
+		function copyToClipboard(text = displayBox.value){
+		const inputValue = text.trim().toUpperCase()+ '\n';
 
 		navigator.clipboard.writeText(inputValue)
 		  .then(() => {
@@ -148,6 +179,48 @@ let html5QrCode;
 		  });
 		}
 
+
+const barcodeList = document.getElementById("barcode-list");
+let barcodes = [];
+try {
+    barcodes = JSON.parse(localStorage.getItem("barcodes")) || [];
+} catch (e) {}
+
+function makeButton(label, onClick) {
+    const button = document.createElement("button");
+    button.textContent = label;
+    button.addEventListener("click", onClick);
+    return button;
+}
+
+function saveAndRender() {
+    try {
+        localStorage.setItem("barcodes", JSON.stringify(barcodes));
+    } catch (e) {}
+    barcodeList.replaceChildren(...barcodes.map((code, i) => {
+        const item = document.createElement("li");
+        const label = document.createElement("span");
+        label.textContent = code;
+        item.append(
+            label,
+            makeButton("Copy", () => copyToClipboard(code)),
+            makeButton("Delete", () => {
+                barcodes.splice(i, 1);
+                saveAndRender();
+            })
+        );
+        return item;
+    }));
+}
+
+document.getElementById("clear-button").addEventListener("click", () => {
+    if (confirm("Delete all saved barcodes?")) {
+        barcodes = [];
+        saveAndRender();
+    }
+});
+
+saveAndRender();
 
 toggleButton.addEventListener("click", () => {
     if (!isScanning) {
@@ -177,6 +250,10 @@ toggleButton.addEventListener("click", () => {
             (decodedText) => {
                 html5QrCode.stop();
                 displayBox.value = `${decodedText}`;
+                if (!barcodes.includes(decodedText)) {
+                    barcodes.push(decodedText);
+                    saveAndRender();
+                }
                 
                 // Generate barcode
                 c128.innerHTML = toHtml([code128(decodedText)], [1, 300]);
