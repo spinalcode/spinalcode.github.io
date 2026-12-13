@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta name="viewport" content="width=980">
+    <style>
+	
+		@font-face {
+			font-family: 'CurrysSans';
+			src: url('scanner/Currys Sans.ttf');
+		}
+
+        body {
+            align-items: center;
+            justify-content: center;
+            background-color: #CAE7E6;
+            /*background-color: #F9D2E5;*/
+            position: relative;
+			display: flex;
+			align-items: center;
+			margin: 0;
+			font-family: 'CurrysSans';
+        }
+		
+		.container1 {
+			position: relative;
+			border: 2px solid #4C12A1;
+			text-align: center;
+			background-color: #B8D2F3;
+			border-radius: 20px;
+			padding: 20px;
+			margin-top: 50px;
+		}
+		
+		.h1-container {margin-top:-70px;}
+		
+		.container1 h1 {
+			display:inline-block;
+			border: 2px solid #4C12A1;
+			border-radius: 10px;
+			padding: 5px 20px;
+			text-align: center;
+			background-color: #FFFFFF;
+			color: #4C12A1;
+		}
+		
+		button {
+			border: 1px solid  #4C12A1;
+			border-radius: 50px;
+			padding: 5px;
+			width: 100px;
+			text-align: center;
+			background-color: #4C12A1;
+			color: #FFF;
+			font-family: 'CurrysSans';
+		}
+		#display-box {
+			border: 2px solid #4C12A1;
+			border-radius: 5px;
+			padding: 5px;
+			text-align: center;
+			background-color: #FFFFFF;
+			color: #4C12A1;
+			width: 800px;
+			font-size: 40px;
+		}
+
+		#c128 {
+			border: 2px solid #4C12A1;
+			border-radius: 5px;
+			padding: 5px;
+			text-align: center;
+			background-color: #FFFFFF;
+			color: #000000;
+			width: 800px;
+		}
+
+		#scanner-container {
+			display: block;
+			border-radius: 10px;
+		}
+
+		#scanner-container.open {
+			border: 2px solid #4C12A1;
+			border-radius: 10px;
+		}
+		#toggle-button {
+			width: 300px;
+			height: 100px;
+			font-size: 30px;
+			margin-top: 20px;
+		}
+
+		.button {
+			width: 300px;
+			height: 100px;
+			font-size: 30px;
+			margin-top: 20px;
+		}
+
+
+		.invisible {
+			color: #B8D2F3 !important;
+			background-color: #B8D2F3 !important;
+			border-color: #B8D2F3 !important;
+		}
+
+		#barcode-list {
+			list-style: none;
+			padding: 0;
+		}
+		#barcode-list li {
+			display: flex;
+			align-items: center;
+			gap: 10px;
+			margin-top: 10px;
+			padding: 10px;
+			background-color: #FFFFFF;
+			border: 2px solid #4C12A1;
+			border-radius: 10px;
+			color: #4C12A1;
+			font-size: 30px;
+		}
+		#barcode-list span {
+			flex: 1;
+			text-align: left;
+			word-break: break-all;
+		}
+		#barcode-list button {
+			width: 130px;
+			height: 70px;
+			font-size: 24px;
+		}
+
+    </style>
+
+    <title>Barcode Display</title>
+	<script src="scanner/html5-qrcode.min.js"></script>
+	<script type="text/javascript" src="scanner/barcode.js"></script>
+
+</head>
+<body>
+	<div class="container1">
+		<div class="h1-container"><h1>Barcode Display</h1></div>
+		<p id="c128" class="invisible"></p>
+		<input type="value" id="display-box" value="000000000000"></input>
+		
+		<br/><br/>
+
+		<div id="scanner-container"></div>
+		<button id="toggle-button">Start Scanning</button>
+		<button class="button" onclick="copyToClipboard()">Copy</button>
+
+		<ul id="barcode-list"></ul>
+		<button class="button" id="clear-button">Clear All</button>
+
+	</div>
+	
+    <script>
+	
+
+const toggleButton = document.getElementById("toggle-button");
+const scannerContainer = document.getElementById("scanner-container");
+const c128 = document.getElementById("c128");
+const displayBox = document.getElementById("display-box");
+
+let isScanning = false;
+let html5QrCode;
+let session = [];
+
+
+		function copyToClipboard(text = barcodes.join('\n')){
+		const inputValue = text.trim().toUpperCase()+ '\n';
+
+		navigator.clipboard.writeText(inputValue)
+		  .then(() => {
+			console.log('Text copied to clipboard!');
+		  })
+		  .catch(err => {
+			console.error('Failed to copy text: ', err);
+		  });
+		}
+
+
+const barcodeList = document.getElementById("barcode-list");
+let barcodes = [];
+try {
+    barcodes = JSON.parse(localStorage.getItem("barcodes")) || [];
+} catch (e) {}
+
+function makeButton(label, onClick) {
+    const button = document.createElement("button");
+    button.textContent = label;
+    button.addEventListener("click", onClick);
+    return button;
+}
+
+function saveAndRender() {
+    try {
+        localStorage.setItem("barcodes", JSON.stringify(barcodes));
+    } catch (e) {}
+    barcodeList.replaceChildren(...barcodes.map((code, i) => {
+        const item = document.createElement("li");
+        const label = document.createElement("span");
+        label.textContent = code;
+        item.append(
+            label,
+            makeButton("Copy", () => copyToClipboard(code)),
+            makeButton("Delete", () => {
+                barcodes.splice(i, 1);
+                saveAndRender();
+            })
+        );
+        return item;
+    }));
+}
+
+document.getElementById("clear-button").addEventListener("click", () => {
+    if (confirm("Delete all saved barcodes?")) {
+        barcodes = [];
+        saveAndRender();
+    }
+});
+
+saveAndRender();
+
+toggleButton.addEventListener("click", () => {
+    if (!isScanning) {
+        // Start scanning
+        session = [];
+        scannerContainer.innerHTML = "";
+        toggleButton.textContent = "Stop Scanner";
+        scannerContainer.style.border = '2px solid #4C12A1';
+        c128.innerHTML = '';
+        displayBox.textContent = '';
+
+        // Apply "invisible" class instead of hiding elements
+        c128.classList.add("invisible");
+        displayBox.classList.add("invisible");
+
+        html5QrCode = new Html5Qrcode("scanner-container");
+        html5QrCode.start(
+            { facingMode: "environment" },
+            { fps: 15, qrbox: { width: 800, height: 100 },
+              rememberLastUsedCamera: true,
+              disableFlip: true,
+              aspectRatio: 1,
+              showTorchButtonIfSupported: true,
+              useBarCodeDetectorIfSupported: true,
+              showZoomSliderIfSupported: true,
+              defaultZoomValueIfSupported: 2
+            },
+            (decodedText) => {
+                if (!isScanning || session.includes(decodedText)) return;
+                session.push(decodedText);
+                const done = session.length === 2;
+                if (done) html5QrCode.stop();
+                displayBox.value = `${decodedText}`;
+                if (!barcodes.includes(decodedText)) {
+                    barcodes.push(decodedText);
+                    saveAndRender();
+                }
+                
+                // Generate barcode
+                c128.innerHTML = toHtml([code128(decodedText)], [1, 300]);
+
+                setTimeout(() => {
+                    var containerWidth = c128.offsetWidth;
+                    var barcodeDiv = document.querySelector(".barcode1300");
+
+                    if (barcodeDiv) {
+                        var barcodeWidth = barcodeDiv.offsetWidth;
+                        var numMultiples = Math.floor(containerWidth / barcodeWidth);
+                        c128.innerHTML = toHtml([code128(decodedText)], [numMultiples - 1, 300]);
+                    } else {
+                        console.warn("Barcode element not found!");
+                    }
+
+                    // Remove "invisible" class to make elements visible
+                    c128.classList.remove("invisible");
+                    displayBox.classList.remove("invisible");
+
+                }, 100);
+
+                if (done) {
+                    toggleButton.textContent = "Start Scanner";
+                    scannerContainer.style.border = '0px solid #000000';
+                    isScanning = false;
+                }
+            },
+            (errorMessage) => {
+                console.warn(`Error: ${errorMessage}`);
+            }
+        ).catch((err) => console.error(`Unable to start scanning: ${err}`));
+
+        isScanning = true;
+    } else {
+        // Stop scanning
+        html5QrCode.stop();
+        toggleButton.textContent = "Start Scanner";
+        scannerContainer.style.border = '0px solid #CAE7E6';
+        isScanning = false;
+        c128.classList.add("invisible");
+        displayBox.classList.add("invisible");
+    }
+});
+    </script>
+
+	
+</body>
+</html>

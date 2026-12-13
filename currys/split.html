@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scan and Paste</title>
+<style>
+body{margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column}
+#top{height:50%;overflow:hidden;border-bottom:3px solid #4C12A1}
+#scan{width:980px;border:0;transform-origin:0 0}
+#m3{flex:1;width:100%;border:0}
+</style>
+</head>
+<body>
+<div id="top"><iframe id="scan" src="scanner.html" allow="camera; clipboard-write"></iframe></div>
+<a href="https://m3-studio-cur.vestcom.com/m3_login/perform" target="_blank">Open M3</a>
+<iframe id="m3" src="https://m3-studio-cur.vestcom.com/m3_login/perform"></iframe>
+<script>
+const top_ = document.getElementById('top'), scan = document.getElementById('scan');
+function fit() {
+  const k = top_.clientWidth / 980;
+  scan.style.transform = `scale(${k})`;
+  scan.style.height = top_.clientHeight / k + 'px';
+}
+addEventListener('resize', fit);
+fit();
+</script>
+</body>
+</html>
